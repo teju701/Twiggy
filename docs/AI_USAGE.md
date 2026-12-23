@@ -7,3 +7,4 @@
 | 2026-12-22 | Feature 3 (DB & Seed) | Designed async SQLAlchemy models, Alembic setup, and idempotent JSON seeder | Verified migration and `test_seed.py` (120 restaurants, 3,000 dishes) |
 | 2026-12-23 | Feature 4 (Auth & Eval Token) | Built Argon2 auth, bearer token repo/service, profile API, and `/api/eval/token` | Ran `ruff` and `pytest` (5 tests passing, including 4-diet eval isolation) |
 | 2026-12-23 | Feature 5 (Policy Engine) | Implemented `app/policy/rules.py` and fail-closed unit tests | Ran `ruff` and `pytest` (10 tests passing across all diets, allergens, IST hours) |
+| 2026-12-23 | Feature 6 (Search & Menus) | Implemented catalog repo, search/ETA/menu service, and REST routes | Ran `ruff` and `pytest` (12 tests passing including closed & allergen checks) |

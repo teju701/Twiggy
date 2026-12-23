@@ -5,3 +5,4 @@
 - **2026-12-22**: Feature 3 — Added SQLAlchemy 2 async models, Alembic initial migration, and idempotent dataset seed script (120 restaurants, 3,000 dishes).
 - **2026-12-23**: Feature 4 — Added Argon2 signup/login, profile endpoints, SHA-256 bearer tokens, city-centre geo helper, and `POST /api/eval/token`.
 - **2026-12-23**: Feature 5 — Built `app/policy/` engine (diet, allergens, stricter-only overrides, open/closed IST hours, ₹2,000+ high-value) with unit tests.
+- **2026-12-23**: Feature 6 — Added restaurant search (`GET /api/restaurants`), delivery ETA calculation, and policy-checked menus (`GET /api/restaurants/{id}/menu`).

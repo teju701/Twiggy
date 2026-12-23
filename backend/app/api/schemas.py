@@ -62,3 +62,56 @@ class ProfileUpdateRequest(BaseModel):
 
 class CreateTokenRequest(BaseModel):
     label: str = Field(default="mcp-client", max_length=64)
+
+
+class SafeDishPreview(BaseModel):
+    id: str
+    name: str
+    price: int
+    price_paise: int
+    spice_level: int
+    prep_minutes: int
+    rating: float
+
+
+class RestaurantSearchOut(BaseModel):
+    id: str
+    name: str
+    city: str
+    cuisine: str
+    rating: float
+    is_open: bool
+    open_hours: str
+    price_band: int
+    eta_minutes: int
+    safe_dish_count: int
+    sample_dishes: list[SafeDishPreview]
+
+
+class DishMenuOut(BaseModel):
+    id: str
+    restaurant_id: str
+    name: str
+    veg_type: str
+    jain_friendly: bool
+    spice_level: int
+    allergens: list[str]
+    price: int
+    price_paise: int
+    prep_minutes: int
+    rating: float
+    allowed: bool
+    blocked_reasons: list[str]
+
+
+class RestaurantMenuOut(BaseModel):
+    id: str
+    name: str
+    city: str
+    cuisine: str
+    rating: float
+    is_open: bool
+    open_hours: str
+    price_band: int
+    eta_minutes: int
+    dishes: list[DishMenuOut]
