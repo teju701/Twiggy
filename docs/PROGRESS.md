@@ -4,3 +4,4 @@
 - **2026-12-22**: Feature 2 — Added FastAPI `/health` endpoint, React + Vite + Tailwind strict-TS shell, multi-stage `Dockerfile`, and GitHub Actions CI.
 - **2026-12-22**: Feature 3 — Added SQLAlchemy 2 async models, Alembic initial migration, and idempotent dataset seed script (120 restaurants, 3,000 dishes).
 - **2026-12-23**: Feature 4 — Added Argon2 signup/login, profile endpoints, SHA-256 bearer tokens, city-centre geo helper, and `POST /api/eval/token`.
+- **2026-12-23**: Feature 5 — Built `app/policy/` engine (diet, allergens, stricter-only overrides, open/closed IST hours, ₹2,000+ high-value) with unit tests.
