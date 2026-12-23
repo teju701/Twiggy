@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -195,3 +195,34 @@ class OrderOut(BaseModel):
     placed_at: str
     cancelled_at: str | None = None
     timeline: list[OrderTimelineEvent]
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    session_id: str | None = None
+
+
+class ToolTraceOut(BaseModel):
+    tool: str
+    arguments: dict[str, Any]
+    result: dict[str, Any]
+
+
+class ChatResponse(BaseModel):
+    session_id: str
+    reply: str
+    tool_traces: list[ToolTraceOut]
+    session_constraints: dict[str, Any]
+    pending_confirmation_id: str | None = None
+    awaiting_confirmation: bool = False
+    awaiting_high_value_confirmation: bool = False
+    input_tokens: int = 0
+    output_tokens: int = 0
+    model: str = ""
+
+
+class ChatSessionOut(BaseModel):
+    session_id: str
+    session_constraints: dict[str, Any]
+    pending_confirmation_id: str | None = None
+    messages: list[dict[str, Any]]

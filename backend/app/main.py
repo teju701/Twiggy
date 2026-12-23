@@ -9,6 +9,7 @@ from starlette.routing import Route
 
 from app.api.auth import router as auth_router
 from app.api.catalog import router as catalog_router
+from app.api.chat import router as chat_router
 from app.api.commerce import router as commerce_router
 from app.config import get_settings
 from app.mcp import build_mcp_asgi_app, mcp_server
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     application.include_router(auth_router)
     application.include_router(catalog_router)
     application.include_router(commerce_router)
+    application.include_router(chat_router)
     application.router.routes.append(Route("/mcp", endpoint=mcp_asgi))
     application.router.routes.append(Route("/mcp/", endpoint=mcp_asgi))
 
