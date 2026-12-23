@@ -6,3 +6,4 @@
 - **2026-12-23**: Feature 4 — Added Argon2 signup/login, profile endpoints, SHA-256 bearer tokens, city-centre geo helper, and `POST /api/eval/token`.
 - **2026-12-23**: Feature 5 — Built `app/policy/` engine (diet, allergens, stricter-only overrides, open/closed IST hours, ₹2,000+ high-value) with unit tests.
 - **2026-12-23**: Feature 6 — Added restaurant search (`GET /api/restaurants`), delivery ETA calculation, and policy-checked menus (`GET /api/restaurants/{id}/menu`).
+- **2026-12-23**: Feature 7 — Added cart, `preview_order` tamper-proof confirmation, `place_order` (>₹2,000 gate), `cancel_order`, and timestamp-driven order simulator.

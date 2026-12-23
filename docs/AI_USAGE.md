@@ -8,3 +8,4 @@
 | 2026-12-23 | Feature 4 (Auth & Eval Token) | Built Argon2 auth, bearer token repo/service, profile API, and `/api/eval/token` | Ran `ruff` and `pytest` (5 tests passing, including 4-diet eval isolation) |
 | 2026-12-23 | Feature 5 (Policy Engine) | Implemented `app/policy/rules.py` and fail-closed unit tests | Ran `ruff` and `pytest` (10 tests passing across all diets, allergens, IST hours) |
 | 2026-12-23 | Feature 6 (Search & Menus) | Implemented catalog repo, search/ETA/menu service, and REST routes | Ran `ruff` and `pytest` (12 tests passing including closed & allergen checks) |
+| 2026-12-23 | Feature 7 (Cart, Orders & Simulator) | Built cart/order repo & service, atomic confirmation flow, and timestamp simulator | Ran `ruff` and `pytest` (15 tests passing including tamper/expiry/reuse/high-value) |

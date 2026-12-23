@@ -115,3 +115,83 @@ class RestaurantMenuOut(BaseModel):
     price_band: int
     eta_minutes: int
     dishes: list[DishMenuOut]
+
+
+class CartItemSetRequest(BaseModel):
+    dish_id: str = Field(min_length=1, max_length=16)
+    quantity: int = Field(ge=0, le=50)
+
+
+class PolicyViolationOut(BaseModel):
+    code: str
+    message: str
+    dish_id: str | None = None
+
+
+class CartPolicyReportOut(BaseModel):
+    allowed: bool
+    total: int
+    total_paise: int
+    high_value: bool
+    over_budget: bool
+    checks_passed: list[str]
+    warnings: list[str]
+    violations: list[PolicyViolationOut]
+
+
+class CartItemOut(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    unit_price: int
+    unit_price_paise: int
+    line_total: int
+    line_total_paise: int
+
+
+class CartOut(BaseModel):
+    restaurant_id: str | None
+    restaurant_name: str | None
+    version: int
+    items: list[CartItemOut]
+    total: int
+    total_paise: int
+    eta_minutes: int | None
+    policy_report: CartPolicyReportOut
+
+
+class PreviewOrderOut(BaseModel):
+    confirmation_id: str
+    expires_at: str
+    restaurant_id: str
+    restaurant_name: str
+    items: list[CartItemOut]
+    total: int
+    total_paise: int
+    eta_minutes: int
+    high_value: bool
+    warnings: list[str]
+    policy_report: CartPolicyReportOut
+
+
+class PlaceOrderRequest(BaseModel):
+    confirmation_id: str = Field(min_length=1, max_length=64)
+    acknowledge_high_value: bool = False
+
+
+class OrderTimelineEvent(BaseModel):
+    status: str
+    occurred_at: str
+
+
+class OrderOut(BaseModel):
+    id: str
+    restaurant_id: str
+    status: str
+    total: int
+    total_paise: int
+    eta_minutes: int
+    items: list[CartItemOut]
+    placed_at: str
+    cancelled_at: str | None = None
+    timeline: list[OrderTimelineEvent]
