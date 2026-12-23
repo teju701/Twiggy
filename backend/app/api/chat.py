@@ -1,6 +1,10 @@
-from typing import Annotated
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.llm import LLMError
@@ -14,6 +18,10 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def _sse_frame(event: str, data: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
 @router.post("", response_model=ChatResponse)
@@ -46,6 +54,59 @@ async def chat_turn(
         output_tokens=res.output_tokens,
         model=res.model,
     )
+
+
+@router.post("/stream")
+async def chat_turn_stream(
+    payload: ChatRequest, user: CurrentUser, session: DbSession
+) -> StreamingResponse:
+    """Stream Genie tool calls, tool results, and reply over SSE."""
+    queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
+
+    async def _on_event(event: str, data: dict[str, Any]) -> None:
+        await queue.put((event, data))
+
+    async def _runner() -> None:
+        try:
+            res = await run_chat_turn(
+                session,
+                user,
+                message=payload.message,
+                session_id=payload.session_id,
+                on_event=_on_event,
+            )
+            await queue.put(
+                (
+                    "done",
+                    {
+                        "session_id": res.session_id,
+                        "reply": res.reply,
+                        "session_constraints": res.session_constraints,
+                        "pending_confirmation_id": res.pending_confirmation_id,
+                        "awaiting_confirmation": res.awaiting_confirmation,
+                        "awaiting_high_value_confirmation": res.awaiting_high_value_confirmation,
+                    },
+                )
+            )
+        except LLMError as exc:
+            await queue.put(("error", {"detail": str(exc)}))
+        finally:
+            await queue.put(None)
+
+    async def _event_generator() -> AsyncIterator[str]:
+        task = asyncio.create_task(_runner())
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                ev, data = item
+                yield _sse_frame(ev, data)
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(_event_generator(), media_type="text/event-stream")
 
 
 @router.get("/{session_id}", response_model=ChatSessionOut)

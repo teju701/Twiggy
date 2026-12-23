@@ -241,3 +241,131 @@ async def test_chat_session_user_isolation(agent_db: async_sessionmaker[AsyncSes
             _ = tok1
     finally:
         test_app.dependency_overrides.clear()
+
+
+async def test_high_value_requires_two_yes_turns_and_blocks_chatter(
+    agent_db: async_sessionmaker[AsyncSession],
+) -> None:
+    async with agent_db() as session:
+        user, _ = await create_eval_user_token(
+            session, diet="veg", allergens=[], city="Bengaluru", budget_rupees=5000
+        )
+        loaded = await get_user_by_id(session, user.id)
+        assert loaded is not None
+
+        # 9 x Rs 250 = Rs 2,250 (> Rs 2,000)
+        llm1 = ScriptedLLM(
+            [
+                LLMResponse(
+                    text="",
+                    tool_calls=[
+                        ToolCall(
+                            id="c1",
+                            name="add_to_cart",
+                            arguments={"dish_id": "D0001", "quantity": 9},
+                        ),
+                        ToolCall(id="c2", name="preview_order", arguments={}),
+                    ],
+                ),
+                LLMResponse(text="Preview ready (₹2,250). Reply 'yes' to continue."),
+            ]
+        )
+        t1 = await run_chat_turn(
+            session, loaded, message="order 9 dosas", llm_client=llm1
+        )
+        assert t1.awaiting_high_value_confirmation is True
+
+        # Non-yes chatter must NOT unlock place_order
+        llm_chatter = ScriptedLLM([LLMResponse(text="Please reply 'yes' to confirm.")])
+        t_chat = await run_chat_turn(
+            session,
+            loaded,
+            message="looks good, hold on",
+            session_id=t1.session_id,
+            llm_client=llm_chatter,
+        )
+        assert "place_order" not in llm_chatter.seen_tool_names[0]
+        assert t_chat.awaiting_confirmation is True
+
+        # First "yes" asks for second confirmation (no place_order yet)
+        t_yes1 = await run_chat_turn(
+            session,
+            loaded,
+            message="yes",
+            session_id=t1.session_id,
+            llm_client=ScriptedLLM([]),
+        )
+        assert "above ₹2,000" in t_yes1.reply
+        assert t_yes1.awaiting_confirmation is True
+
+        # Second "yes" unlocks place_order with acknowledge_high_value=True
+        llm_yes2 = ScriptedLLM(
+            [
+                LLMResponse(
+                    text="",
+                    tool_calls=[
+                        ToolCall(
+                            id="c3",
+                            name="place_order",
+                            arguments={
+                                "confirmation_id": t1.pending_confirmation_id,
+                                "acknowledge_high_value": True,
+                            },
+                        )
+                    ],
+                ),
+                LLMResponse(text="High-value order placed!"),
+            ]
+        )
+        t_yes2 = await run_chat_turn(
+            session,
+            loaded,
+            message="yes",
+            session_id=t1.session_id,
+            llm_client=llm_yes2,
+        )
+        assert "place_order" in llm_yes2.seen_tool_names[0]
+        assert t_yes2.tool_traces[0].result["status"] == "PLACED"
+        assert t_yes2.awaiting_confirmation is False
+
+
+async def test_order_status_sse_stream(agent_db: async_sessionmaker[AsyncSession]) -> None:
+    test_app = create_app()
+
+    async def _override_get_db() -> AsyncIterator[AsyncSession]:
+        async with agent_db() as session:
+            yield session
+
+    test_app.dependency_overrides[get_db] = _override_get_db
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=test_app), base_url="http://test"
+        ) as client:
+            tok = (
+                await client.post("/api/eval/token", json={"diet": "veg", "city": "Bengaluru"})
+            ).json()["token"]
+            headers = {"Authorization": f"Bearer {tok}"}
+
+            await client.post(
+                "/api/cart/items", headers=headers, json={"dish_id": "D0001", "quantity": 1}
+            )
+            conf_id = (await client.post("/api/orders/preview", headers=headers)).json()[
+                "confirmation_id"
+            ]
+            order_id = (
+                await client.post(
+                    "/api/orders", headers=headers, json={"confirmation_id": conf_id}
+                )
+            ).json()["id"]
+
+            stream_res = await client.get(
+                f"/api/orders/{order_id}/stream",
+                headers=headers,
+                params={"poll_interval_seconds": 0.05, "max_ticks": 1},
+            )
+            assert stream_res.status_code == 200
+            assert "text/event-stream" in stream_res.headers["content-type"]
+            assert "event: status" in stream_res.text
+            assert '"status":"PLACED"' in stream_res.text
+    finally:
+        test_app.dependency_overrides.clear()

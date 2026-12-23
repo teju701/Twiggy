@@ -1,8 +1,10 @@
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.agent.constraints import is_explicit_yes, merge_session_constraints
 from app.agent.llm import LLMClient, get_default_llm_client
@@ -65,6 +67,14 @@ async def get_chat_session_for_user(
     return await session.scalar(stmt)
 
 
+EventCallback = Callable[[str, dict[str, Any]], Awaitable[None]]
+
+
+async def _emit(cb: EventCallback | None, event: str, data: dict[str, Any]) -> None:
+    if cb is not None:
+        await cb(event, data)
+
+
 async def run_chat_turn(
     session: AsyncSession,
     user: User,
@@ -72,6 +82,7 @@ async def run_chat_turn(
     message: str,
     session_id: str | None = None,
     llm_client: LLMClient | None = None,
+    on_event: EventCallback | None = None,
 ) -> ChatTurnResult:
     """Execute one multi-turn Genie agent turn with sticky constraints and yes-gate."""
     chat = await get_chat_session_for_user(session, user.id, session_id)
@@ -100,14 +111,17 @@ async def run_chat_turn(
     if pending_conf and explicit_yes and high_value_pending and not high_value_acked:
         # First "yes" on a > Rs 2,000 order asks for a second confirmation
         constraints["high_value_acked"] = True
-        chat.session_constraints = constraints
+        chat.session_constraints = dict(constraints)
         reply = (
             "This order is above ₹2,000. Please reply 'yes' once more to confirm "
             "and place the high-value order."
         )
         history.append({"role": "assistant", "content": reply})
-        chat.messages = history
+        chat.messages = list(history)
+        flag_modified(chat, "session_constraints")
+        flag_modified(chat, "messages")
         await session.commit()
+        await _emit(on_event, "message", {"text": reply})
         return ChatTurnResult(
             session_id=chat.id,
             reply=reply,
@@ -175,6 +189,7 @@ async def run_chat_turn(
 
         saw_preview = False
         for tc in llm_res.tool_calls:
+            await _emit(on_event, "tool_call", {"tool": tc.name, "arguments": tc.arguments})
             # Hard code guard: block place_order if gate is closed
             if tc.name == "place_order" and not can_place_order:
                 result: dict[str, Any] = {
@@ -190,6 +205,7 @@ async def run_chat_turn(
                 )
 
             traces.append(ToolTraceItem(tool=tc.name, arguments=tc.arguments, result=result))
+            await _emit(on_event, "tool_result", {"tool": tc.name, "result": result})
             history.append(
                 {
                     "role": "tool",
@@ -235,9 +251,12 @@ async def run_chat_turn(
         final_reply = "I reached the tool step limit. Please let me know what you'd like next."
         history.append({"role": "assistant", "content": final_reply})
 
-    chat.session_constraints = constraints
-    chat.messages = history
+    chat.session_constraints = dict(constraints)
+    chat.messages = list(history)
+    flag_modified(chat, "session_constraints")
+    flag_modified(chat, "messages")
     await session.commit()
+    await _emit(on_event, "message", {"text": final_reply})
 
     return ChatTurnResult(
         session_id=chat.id,

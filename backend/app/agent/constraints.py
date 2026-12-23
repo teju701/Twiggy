@@ -53,12 +53,11 @@ def is_explicit_yes(text: str) -> bool:
 def merge_session_constraints(existing: dict[str, Any], user_text: str) -> dict[str, Any]:
     """Extract and tighten sticky constraints from a user turn (never loosen)."""
     lowered = user_text.lower()
-    updated = {
-        "diet": existing.get("diet"),
-        "allergens": sorted(set(existing.get("allergens", []))),
-        "max_budget": existing.get("max_budget"),
-        "max_eta_min": existing.get("max_eta_min"),
-    }
+    updated = dict(existing)
+    updated["diet"] = existing.get("diet")
+    updated["allergens"] = sorted(set(existing.get("allergens", [])))
+    updated["max_budget"] = existing.get("max_budget")
+    updated["max_eta_min"] = existing.get("max_eta_min")
 
     # Diet tightening
     detected_diet: str | None = None

@@ -1,6 +1,9 @@
+import asyncio
+from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -89,6 +92,39 @@ async def track_order(order_id: str, user: CurrentUser, session: DbSession) -> O
         return await commerce_service.track_order(session, user, order_id)
     except CommerceError as exc:
         raise _raise_http(exc) from exc
+
+
+@router.get("/orders/{order_id}/stream")
+async def stream_order_status(
+    order_id: str,
+    user: CurrentUser,
+    session: DbSession,
+    poll_interval_seconds: Annotated[float, Query(ge=0.05, le=10.0)] = 2.0,
+    max_ticks: Annotated[int | None, Query(ge=1, le=200)] = None,
+) -> StreamingResponse:
+    """Stream live simulated order status updates over SSE."""
+    try:
+        initial = await commerce_service.track_order(session, user, order_id)
+    except CommerceError as exc:
+        raise _raise_http(exc) from exc
+
+    async def _generator() -> AsyncIterator[str]:
+        ticks = 0
+        last_status = ""
+        current = initial
+        while True:
+            if current.status != last_status:
+                yield f"event: status\ndata: {current.model_dump_json()}\n\n"
+                last_status = current.status
+            ticks += 1
+            if current.status in {"DELIVERED", "CANCELLED"}:
+                break
+            if max_ticks is not None and ticks >= max_ticks:
+                break
+            await asyncio.sleep(poll_interval_seconds)
+            current = await commerce_service.track_order(session, user, order_id)
+
+    return StreamingResponse(_generator(), media_type="text/event-stream")
 
 
 @router.post("/orders/{order_id}/cancel", response_model=OrderOut)

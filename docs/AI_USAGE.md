@@ -12,3 +12,4 @@
 | 2026-12-23 | Feature 8 (MCP Server) | Inspected `mcp==2.4.1` API, built Bearer ASGI auth and 8 MCP tools at `/mcp` | Ran `ruff` and `pytest` (17 tests passing with real `ClientSession` over `/mcp/`) |
 | 2026-12-23 | Feature 9 (MCP Security & Routing) | Replaced `Mount` with direct `/mcp` & `/mcp/` `Route`s and added 6 confirmation attack tests | Ran `ruff` and `pytest` (18 tests passing over `streamable_http_client`) |
 | 2026-12-23 | Feature 11 (Genie Agent Loop) | Built Gemini/Groq adapter, sticky constraints, tool bridge, and `/api/chat` | Ran `ruff` and `pytest` (20 tests passing with scripted multi-turn agent tests) |
+| 2026-12-23 | Feature 12 (Streaming & High-Value Gate) | Added SSE endpoints for chat & order tracking, fixed JSON `flag_modified` bug | Ran `ruff` and `pytest` (22 tests passing including 2-step >₹2,000 gate & SSE) |
