@@ -11,3 +11,4 @@
 - **2026-12-23**: Feature 9 — Eliminated `/mcp` `307` redirect and added full MCP confirmation security test suite (fake, cross-user, high-value, stale, reused, expired).
 - **2026-12-23**: Feature 11 — Built Genie LLM adapter (Gemini/Groq), sticky session constraints, 8-tool agent loop, code-level `"yes"` gate, and `/api/chat`.
 - **2026-12-23**: Feature 12 — Added SSE streaming (`/api/chat/stream`, `/api/orders/{id}/stream`) and fixed & tested 2-step `>₹2,000` `"yes"` gate.
+- **2026-12-23**: Feature 13 — Built React Auth/Demo login panel and streaming Genie chat UI with live tool-call trace (`G1`).
