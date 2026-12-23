@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -8,18 +10,7 @@ from app.api.auth import router as auth_router
 from app.api.catalog import router as catalog_router
 from app.api.commerce import router as commerce_router
 from app.config import get_settings
-
-settings = get_settings()
-app = FastAPI(title=settings.app_name, version="0.1.0")
-app.include_router(auth_router)
-app.include_router(catalog_router)
-app.include_router(commerce_router)
-
-
-@app.get("/health")
-async def health() -> dict[str, str]:
-    """Liveness check endpoint."""
-    return {"status": "ok"}
+from app.mcp import build_mcp_asgi_app, mcp_server
 
 
 def _resolve_frontend_dist() -> Path | None:
@@ -34,19 +25,48 @@ def _resolve_frontend_dist() -> Path | None:
     return None
 
 
-FRONTEND_DIST = _resolve_frontend_dist()
+def create_app() -> FastAPI:
+    """Build and configure the FastAPI application with REST and /mcp routes."""
+    settings = get_settings()
+    mcp_asgi = build_mcp_asgi_app()
 
-if FRONTEND_DIST is not None:
-    assets_dir = FRONTEND_DIST / "assets"
-    if assets_dir.is_dir():
-        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with mcp_server.session_manager.run():
+            yield
 
-    @app.get("/{full_path:path}", include_in_schema=False)
-    async def serve_spa(full_path: str) -> FileResponse:
-        """Serve the React SPA for non-API routes."""
-        if full_path.startswith(("api/", "mcp", "health", "docs", "openapi.json")):
-            raise HTTPException(status_code=404, detail="Not found")
-        candidate = (FRONTEND_DIST / full_path).resolve()
-        if full_path and candidate.is_file() and candidate.is_relative_to(FRONTEND_DIST.resolve()):
-            return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+    application = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    application.include_router(auth_router)
+    application.include_router(catalog_router)
+    application.include_router(commerce_router)
+    application.mount("/mcp", mcp_asgi)
+
+    @application.get("/health")
+    async def health() -> dict[str, str]:
+        """Liveness check endpoint."""
+        return {"status": "ok"}
+
+    frontend_dist = _resolve_frontend_dist()
+    if frontend_dist is not None:
+        assets_dir = frontend_dist / "assets"
+        if assets_dir.is_dir():
+            application.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+        @application.get("/{full_path:path}", include_in_schema=False)
+        async def serve_spa(full_path: str) -> FileResponse:
+            """Serve the React SPA for non-API routes."""
+            if full_path.startswith(("api/", "mcp", "health", "docs", "openapi.json")):
+                raise HTTPException(status_code=404, detail="Not found")
+            candidate = (frontend_dist / full_path).resolve()
+            if (
+                full_path
+                and candidate.is_file()
+                and candidate.is_relative_to(frontend_dist.resolve())
+            ):
+                return FileResponse(candidate)
+            return FileResponse(frontend_dist / "index.html")
+
+    return application
+
+
+app = create_app()
