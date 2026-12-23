@@ -8,3 +8,4 @@
 - **2026-12-23**: Feature 6 — Added restaurant search (`GET /api/restaurants`), delivery ETA calculation, and policy-checked menus (`GET /api/restaurants/{id}/menu`).
 - **2026-12-23**: Feature 7 — Added cart, `preview_order` tamper-proof confirmation, `place_order` (>₹2,000 gate), `cancel_order`, and timestamp-driven order simulator.
 - **2026-12-23**: Feature 8 — Added Streamable HTTP `/mcp` server (`mcp==2.4.1`) with per-user Bearer auth middleware and all 8 typed tools.
+- **2026-12-23**: Feature 9 — Eliminated `/mcp` `307` redirect and added full MCP confirmation security test suite (fake, cross-user, high-value, stale, reused, expired).

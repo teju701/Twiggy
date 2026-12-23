@@ -10,3 +10,4 @@
 | 2026-12-23 | Feature 6 (Search & Menus) | Implemented catalog repo, search/ETA/menu service, and REST routes | Ran `ruff` and `pytest` (12 tests passing including closed & allergen checks) |
 | 2026-12-23 | Feature 7 (Cart, Orders & Simulator) | Built cart/order repo & service, atomic confirmation flow, and timestamp simulator | Ran `ruff` and `pytest` (15 tests passing including tamper/expiry/reuse/high-value) |
 | 2026-12-23 | Feature 8 (MCP Server) | Inspected `mcp==2.4.1` API, built Bearer ASGI auth and 8 MCP tools at `/mcp` | Ran `ruff` and `pytest` (17 tests passing with real `ClientSession` over `/mcp/`) |
+| 2026-12-23 | Feature 9 (MCP Security & Routing) | Replaced `Mount` with direct `/mcp` & `/mcp/` `Route`s and added 6 confirmation attack tests | Ran `ruff` and `pytest` (18 tests passing over `streamable_http_client`) |

@@ -89,6 +89,8 @@ class MCPBearerAuthMiddleware:
 
         token_ctx = _current_mcp_user.set(user)
         try:
+            if scope.get("path") == "/mcp/":
+                scope = {**scope, "path": "/mcp", "raw_path": b"/mcp"}
             await self.app(scope, receive, send)
         finally:
             _current_mcp_user.reset(token_ctx)

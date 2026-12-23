@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.routing import Route
 
 from app.api.auth import router as auth_router
 from app.api.catalog import router as catalog_router
@@ -39,7 +40,8 @@ def create_app() -> FastAPI:
     application.include_router(auth_router)
     application.include_router(catalog_router)
     application.include_router(commerce_router)
-    application.mount("/mcp", mcp_asgi)
+    application.router.routes.append(Route("/mcp", endpoint=mcp_asgi))
+    application.router.routes.append(Route("/mcp/", endpoint=mcp_asgi))
 
     @application.get("/health")
     async def health() -> dict[str, str]:

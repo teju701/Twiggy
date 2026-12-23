@@ -140,7 +140,7 @@ async def cancel_order(order_id: str) -> dict[str, Any]:
 def build_mcp_asgi_app() -> ASGIApp:
     """Build the Streamable HTTP MCP ASGI app wrapped with Bearer token auth."""
     starlette_app = mcp_server.streamable_http_app(
-        streamable_http_path="/",
+        streamable_http_path="/mcp",
         stateless_http=True,
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
