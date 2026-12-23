@@ -129,6 +129,48 @@ export async function cancelOrder(token: string, orderId: string): Promise<Order
   return apiFetch<Order>(`/api/orders/${orderId}/cancel`, { method: "POST" }, token);
 }
 
+export async function streamOrderStatus(
+  token: string,
+  orderId: string,
+  onStatus: (order: Order) => void,
+  signal: AbortSignal
+): Promise<void> {
+  const res = await fetch(`/api/orders/${orderId}/stream`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (!signal.aborted) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIndex = buffer.indexOf("\n\n");
+    while (sepIndex !== -1) {
+      const rawBlock = buffer.slice(0, sepIndex);
+      buffer = buffer.slice(sepIndex + 2);
+      const dataLines: string[] = [];
+      for (const line of rawBlock.split("\n")) {
+        if (line.startsWith("data:")) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+      if (dataLines.length > 0) {
+        const order = JSON.parse(dataLines.join("\n")) as Order;
+        onStatus(order);
+      }
+      sepIndex = buffer.indexOf("\n\n");
+    }
+  }
+}
+
 export interface ChatStreamHandlers {
   onToolCall: (tool: string, args: Record<string, unknown>) => void;
   onToolResult: (tool: string, result: Record<string, unknown>) => void;

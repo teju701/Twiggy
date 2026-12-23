@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AuthPanel } from "./features/auth/AuthPanel";
+import { CartPanel } from "./features/cart/CartPanel";
 import { ChatPanel } from "./features/chat/ChatPanel";
 import { getProfile } from "./lib/api";
 import type { Profile } from "./lib/types";
@@ -78,13 +79,7 @@ export default function App() {
             onCartOrOrderChanged={() => setRefreshTick((n) => n + 1)}
           />
         </div>
-        <aside className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
-          <h2 className="font-semibold text-white">Cart &amp; Live Orders</h2>
-          <p className="mt-2 text-xs text-slate-400">
-            Live cart panel with safety receipt and SSE order tracker coming in
-            Feature 14 (updates: {refreshTick}).
-          </p>
-        </aside>
+        <CartPanel token={token} refreshTick={refreshTick} />
       </main>
     </div>
   );
