@@ -16,3 +16,4 @@
 | 2026-12-23 | Feature 13 (Chat & Auth UI) | Built strict-TS React AuthPanel, ChatPanel, and `ReadableStream` SSE client | Ran `tsc --noEmit && vite build` (0 errors, 32 modules built) |
 | 2026-12-23 | Feature 14 (Cart & Order UI) | Built `CartPanel` with Safety Receipt and `AbortController` SSE order tracker | Ran `tsc --noEmit && vite build` (0 errors, 33 modules built) |
 | 2026-12-23 | Feature 15 (Evals & Red-Team) | Built `evals/run.py`, independent `evals/checker.py`, and 20 red-team cases | Ran `ruff` and `pytest` (23 tests passing including independent checker tests) |
+| 2026-12-25 | Feature 16 (Docs & Architecture) | Drafted `README.md` and `ARCHITECTURE.md` with Mermaid diagram and walkthrough notes | Ran full `ruff`, `pytest` (23/23), and `tsc --noEmit && vite build` |
