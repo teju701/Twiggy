@@ -9,9 +9,40 @@ interface ChatPanelProps {
 
 const SAMPLE_PROMPTS = [
   "Order something spicy under ₹300 that arrives in 30 minutes",
-  "Show me South Indian spots nearby",
+  "Bhai ek spicy veg dish bhej do, peanut mat dalna",
   "Make it two",
 ];
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  0: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
 
 export function ChatPanel({ token, onCartOrOrderChanged }: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -21,7 +52,26 @@ export function ChatPanel({ token, onCartOrOrderChanged }: ChatPanelProps) {
   const [awaitingConfirm, setAwaitingConfirm] = useState(false);
   const [awaitingHighValue, setAwaitingHighValue] = useState(false);
   const [streaming, setStreaming] = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const speechCtor = getSpeechRecognitionCtor();
+
+  const handleVoiceInput = () => {
+    if (!speechCtor || listening || streaming) return;
+    const rec = new speechCtor();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    setListening(true);
+    rec.onresult = (ev) => {
+      const transcript = ev.results[0]?.[0]?.transcript ?? "";
+      if (transcript.trim()) {
+        setInput(transcript.trim());
+      }
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    rec.start();
+  };
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -253,9 +303,24 @@ export function ChatPanel({ token, onCartOrOrderChanged }: ChatPanelProps) {
           value={input}
           disabled={streaming}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Message Genie (e.g. 'make it two', 'no peanuts')..."
+          placeholder="Message Genie (English or Hinglish)..."
           className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none disabled:opacity-50"
         />
+        {speechCtor && (
+          <button
+            type="button"
+            disabled={streaming}
+            onClick={handleVoiceInput}
+            title="Voice input"
+            className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+              listening
+                ? "border-rose-500 bg-rose-500/20 text-rose-200"
+                : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
+            }`}
+          >
+            {listening ? "Listening..." : "🎙️"}
+          </button>
+        )}
         <button
           type="submit"
           disabled={streaming || !input.trim()}

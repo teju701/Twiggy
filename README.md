@@ -20,7 +20,9 @@ Twiggy Genie is a policy-enforced food ordering platform across 6 Indian cities 
 | **M5** Guardrails in Code | Done | `app/policy/` enforces diet, allergens, ₹2,000+ 2nd check, closed restaurants |
 | **M6** Evals & Red-Team | Done | `evals/run.py` (40 intents + 20 red-team attacks) with independent DB checker |
 | **G1** Streaming + Tool Trace | Done | `POST /api/chat/stream` SSE + collapsible tool cards in UI |
+| **G2** Preference Memory | Done | `GET /api/orders/usual` + Genie context (re-checked via `app/policy/`) |
 | **G3** Live Order Tracking | Done | `GET /api/orders/{id}/stream` SSE progress bar in UI |
+| **Bonus** Voice + Hinglish | Done | Web Speech API mic button (hidden if unsupported) + Hinglish constraints/confirmations |
 
 ---
 

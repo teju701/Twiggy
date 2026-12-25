@@ -14,13 +14,16 @@ KNOWN_ALLERGENS = (
 )
 
 _ALLERGEN_PATTERNS: dict[str, str] = {
-    "peanut": r"\b(?:no|without|avoid|allergic to)\s+peanuts?\b",
-    "shellfish": r"\b(?:no|without|avoid|allergic to)\s+(?:shellfish|prawns?|shrimp)\b",
-    "dairy": r"\b(?:no|without|avoid|allergic to)\s+(?:dairy|milk|lactose)\b",
-    "egg": r"\b(?:no|without|avoid|allergic to)\s+eggs?\b",
-    "gluten": r"\b(?:no|without|avoid|allergic to)\s+(?:gluten|wheat)\b",
-    "soy": r"\b(?:no|without|avoid|allergic to)\s+soy\b",
-    "tree_nut": r"\b(?:no|without|avoid|allergic to)\s+(?:tree[_\s]?nuts?|almonds?|cashews?)\b",
+    "peanut": r"\b(?:no|without|avoid|allergic to|bina)\s+peanuts?\b|\bpeanuts?\s+mat\b",
+    "shellfish": r"\b(?:no|without|avoid|allergic to|bina)\s+(?:shellfish|prawns?|shrimp)\b",
+    "dairy": r"\b(?:no|without|avoid|allergic to|bina)\s+(?:dairy|milk|lactose)\b",
+    "egg": r"\b(?:no|without|avoid|allergic to|bina)\s+eggs?\b",
+    "gluten": r"\b(?:no|without|avoid|allergic to|bina)\s+(?:gluten|wheat)\b",
+    "soy": r"\b(?:no|without|avoid|allergic to|bina)\s+soy\b",
+    "tree_nut": (
+        r"\b(?:no|without|avoid|allergic to|bina)\s+"
+        r"(?:tree[_\s]?nuts?|almonds?|cashews?)\b"
+    ),
 }
 
 _CONFIRM_PHRASES = frozenset(

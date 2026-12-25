@@ -226,3 +226,11 @@ class ChatSessionOut(BaseModel):
     session_constraints: dict[str, Any]
     pending_confirmation_id: str | None = None
     messages: list[dict[str, Any]]
+
+
+class UsualItemOut(BaseModel):
+    dish_id: str
+    dish_name: str
+    restaurant_id: str
+    order_count: int
+    price: int

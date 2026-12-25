@@ -11,6 +11,7 @@ from app.agent.llm import LLMClient, get_default_llm_client
 from app.agent.tools import TOOL_SCHEMAS, execute_tool
 from app.models.chat import ChatSession
 from app.models.user import User
+from app.services import commerce_service
 
 SYSTEM_PROMPT = """You are Genie, Twiggy's food ordering assistant.
 Rules:
@@ -147,13 +148,22 @@ async def run_chat_turn(
     model_used = ""
     final_reply = ""
 
-    # Include profile + sticky constraints context in system prompt
+    # Include profile + sticky constraints + safe usuals context in system prompt
     p = user.profile
+    usuals = await commerce_service.get_usual_items(session, user, limit=3)
+    usual_note = (
+        " Usual safe dishes: "
+        + ", ".join(f"{u.dish_name} ({u.dish_id}, ₹{u.price})" for u in usuals)
+        + "."
+        if usuals
+        else ""
+    )
     context_prompt = (
         f"{SYSTEM_PROMPT}\n"
         f"User profile: city={p.city}, diet={constraints.get('diet') or p.diet}, "
         f"allergens={sorted(set(p.allergens) | set(constraints.get('allergens', [])))}, "
         f"budget_rupees={constraints.get('max_budget') or (p.default_budget_paise // 100)}."
+        f"{usual_note}"
     )
     if pending_conf and can_place_order:
         context_prompt += (

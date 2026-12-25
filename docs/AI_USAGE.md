@@ -18,3 +18,4 @@
 | 2026-12-23 | Feature 15 (Evals & Red-Team) | Built `evals/run.py`, independent `evals/checker.py`, and 20 red-team cases | Ran `ruff` and `pytest` (23 tests passing including independent checker tests) |
 | 2026-12-25 | Feature 16 (Docs & Architecture) | Drafted `README.md` and `ARCHITECTURE.md` with Mermaid diagram and walkthrough notes | Ran full `ruff`, `pytest` (23/23), and `tsc --noEmit && vite build` |
 | 2026-12-25 | Live Evals (M6 & Red-Team) | Fixed `thoughtSignature` & retry backoff in `GeminiClient`, ran `evals/run.py` | Verified 25 intents (`20/25`, `0` violations) and 20 red-team (`18/20`) on `gemini-2.5-flash` |
+| 2026-12-25 | G2, Voice/Hinglish & Docker | Added `get_usual_items`, Web Speech mic, Hinglish patterns, and Docker auto-seed | Ran `ruff`, `pytest` (25/25), and `tsc --noEmit && vite build` |

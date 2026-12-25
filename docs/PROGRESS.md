@@ -16,3 +16,4 @@
 - **2026-12-23**: Feature 15 — Added end-to-end eval runner (`evals/run.py`), independent DB constraint checker (`evals/checker.py`), and 20-attack red-team suite (`evals/redteam.json`).
 - **2026-12-25**: Feature 16 — Added `README.md` (setup, `/api/eval/token`, MCP config, eval instructions) and `ARCHITECTURE.md` (diagram, invariants, trade-offs).
 - **2026-12-25**: Live Evals — Fixed Gemini 2.5 Flash `thoughtSignature` + 429/network retry, ran 25 intents (`20/25`, `0` violations) and 20 red-team attacks (`18/20`), and updated `README.md`.
+- **2026-12-25**: G2, Voice/Hinglish & Docker Boot — Added policy-checked `GET /api/orders/usual`, Web Speech API voice input, Hinglish constraints, and auto-migrate/seed in `Dockerfile`.

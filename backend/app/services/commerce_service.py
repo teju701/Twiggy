@@ -14,6 +14,7 @@ from app.api.schemas import (
     PolicyViolationOut,
     PreviewOrderOut,
     SafeDishPreview,
+    UsualItemOut,
 )
 from app.config import get_settings
 from app.models.catalog import Dish, Restaurant
@@ -480,6 +481,48 @@ async def list_orders(session: AsyncSession, user: User) -> list[OrderOut]:
     """List user's orders with live simulated statuses."""
     orders = await commerce_repo.list_orders_for_user(session, user.id)
     return [_to_order_out(o) for o in orders]
+
+
+async def get_usual_items(
+    session: AsyncSession, user: User, *, limit: int = 5
+) -> list[UsualItemOut]:
+    """Return user's most-ordered dishes that still pass current policy constraints (G2)."""
+    orders = await commerce_repo.list_orders_for_user(session, user.id)
+    counts: dict[str, int] = {}
+    for order in orders:
+        if order.cancelled_at is not None:
+            continue
+        for item in order.items_snapshot:
+            did = str(item.get("dish_id", ""))
+            if did:
+                counts[did] = counts.get(did, 0) + int(item.get("quantity", 1))
+
+    if not counts:
+        return []
+
+    constraints = _profile_constraints(user)
+    usual: list[UsualItemOut] = []
+    for dish_id, count in sorted(counts.items(), key=lambda kv: -kv[1]):
+        dish = await catalog_repo.get_dish_with_restaurant(session, dish_id)
+        if dish is None:
+            continue
+        verdict = evaluate_dish(
+            _to_dish_input(dish), constraints, restaurant=_to_rest_input(dish.restaurant)
+        )
+        if not verdict.allowed:
+            continue
+        usual.append(
+            UsualItemOut(
+                dish_id=dish.id,
+                dish_name=dish.name,
+                restaurant_id=dish.restaurant_id,
+                order_count=count,
+                price=dish.price_paise // 100,
+            )
+        )
+        if len(usual) >= limit:
+            break
+    return usual
 
 
 async def cancel_order(

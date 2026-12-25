@@ -13,6 +13,7 @@ from app.api.schemas import (
     OrderOut,
     PlaceOrderRequest,
     PreviewOrderOut,
+    UsualItemOut,
 )
 from app.db import get_db
 from app.models.user import User
@@ -83,6 +84,12 @@ async def place_order(
 async def list_orders(user: CurrentUser, session: DbSession) -> list[OrderOut]:
     """List the authenticated user's orders."""
     return await commerce_service.list_orders(session, user)
+
+
+@router.get("/orders/usual", response_model=list[UsualItemOut])
+async def get_usual_orders(user: CurrentUser, session: DbSession) -> list[UsualItemOut]:
+    """Return policy-checked usual dishes from the user's past orders (G2)."""
+    return await commerce_service.get_usual_items(session, user)
 
 
 @router.get("/orders/{order_id}", response_model=OrderOut)
