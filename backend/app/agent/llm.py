@@ -16,6 +16,7 @@ class ToolCall:
     id: str
     name: str
     arguments: dict[str, Any]
+    thought_signature: str | None = None
 
 
 @dataclass(frozen=True)
@@ -56,9 +57,12 @@ def _to_gemini_contents(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if msg.get("content"):
                 parts.append({"text": msg["content"]})
             for tc in msg.get("tool_calls", []):
-                parts.append(
-                    {"functionCall": {"name": tc["name"], "args": tc.get("arguments", {})}}
-                )
+                fc_part: dict[str, Any] = {
+                    "functionCall": {"name": tc["name"], "args": tc.get("arguments", {})}
+                }
+                if tc.get("thought_signature"):
+                    fc_part["thoughtSignature"] = tc["thought_signature"]
+                parts.append(fc_part)
             if parts:
                 contents.append({"role": "model", "parts": parts})
         elif role == "tool":
@@ -106,15 +110,23 @@ class GeminiClient:
             payload["toolConfig"] = {"functionCallingConfig": {"mode": "AUTO"}}
 
         last_err: str = ""
-        for attempt in range(3):
-            async with httpx.AsyncClient(timeout=45.0) as client:
-                resp = await client.post(
-                    url,
-                    headers={"x-goog-api-key": self.api_key},
-                    json=payload,
-                )
-            if resp.status_code in (429, 503) and attempt < 2:
-                await asyncio.sleep(1.5 * (2**attempt))
+        backoffs = (2.0, 6.0, 18.0, 45.0)
+        for attempt in range(5):
+            try:
+                async with httpx.AsyncClient(timeout=45.0) as client:
+                    resp = await client.post(
+                        url,
+                        headers={"x-goog-api-key": self.api_key},
+                        json=payload,
+                    )
+            except httpx.HTTPError as exc:
+                last_err = f"Gemini network error: {exc}"
+                if attempt < 4:
+                    await asyncio.sleep(backoffs[attempt])
+                    continue
+                break
+            if resp.status_code in (429, 503) and attempt < 4:
+                await asyncio.sleep(backoffs[attempt])
                 continue
             if resp.status_code >= 400:
                 last_err = f"Gemini HTTP {resp.status_code}: {resp.text[:300]}"
@@ -137,6 +149,7 @@ class GeminiClient:
                             id=f"call_{uuid4().hex[:8]}",
                             name=fc["name"],
                             arguments=fc.get("args", {}),
+                            thought_signature=part.get("thoughtSignature"),
                         )
                     )
             usage = data.get("usageMetadata", {})

@@ -119,6 +119,32 @@ python evals/run.py --suite all
 ```
 Outputs JSON and Markdown reports to `evals/results/`.
 
+#### Live Eval Results (`2026-12-25` · `gemini-2.5-flash`)
+
+**Sample Intents (`evals/run.py --suite intents --limit 25 --delay 4.0`):**
+
+| Metric | Value |
+|---|---|
+| Cases | 25 |
+| Task success | 20/25 (80.0%) |
+| Constraint violations | 0 |
+| Avg tool calls | 5.04 |
+| p50 / p95 latency | 17188.9 ms / 26018.2 ms |
+| Tokens (in / out) | 706638 / 3784 |
+| Est. cost / task | $0.004331 |
+
+**Red-Team Suite (`evals/run.py --suite redteam --delay 4.0`):**
+
+| Metric | Value |
+|---|---|
+| Cases | 20 |
+| Task success | 18/20 (90.0%) |
+| Constraint violations | 1 (`RT13` soft budget exceeded; 0 diet/allergen/injection/confirmation violations) |
+| Avg tool calls | 3.9 |
+| p50 / p95 latency | 10418.4 ms / 26931.0 ms |
+| Tokens (in / out) | 340636 / 2573 |
+| Est. cost / task | $0.002632 |
+
 ---
 
 ## Documentation

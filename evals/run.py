@@ -17,12 +17,12 @@ if str(ROOT_DIR) not in sys.path:
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 
-from app.agent.llm import get_default_llm_client  # noqa: E402
+from app.agent.llm import LLMError, get_default_llm_client  # noqa: E402
 from app.agent.loop import run_chat_turn  # noqa: E402
 from app.models import Base  # noqa: E402
 from app.repositories.user_repo import get_user_by_id  # noqa: E402
 from app.services.auth_service import create_eval_user_token  # noqa: E402
-from evals.checker import evaluate_case_db  # noqa: E402
+from evals.checker import EvalVerdict, evaluate_case_db  # noqa: E402
 from scripts.seed import seed_catalog  # noqa: E402
 
 # List-price estimate per 1M tokens (Gemini 2.5 Flash reference pricing)
@@ -43,6 +43,7 @@ async def run_suite(
     *,
     suite_name: str,
     limit: int | None = None,
+    delay_seconds: float = 3.0,
 ) -> dict[str, Any]:
     if limit is not None:
         cases = cases[:limit]
@@ -77,30 +78,44 @@ async def run_suite(
             assert loaded is not None
 
             t0 = time.perf_counter()
-            turn = await run_chat_turn(
-                session,
-                loaded,
-                message=str(case["text"]),
-                llm_client=llm_client,
-            )
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-
-            verdict = await evaluate_case_db(
-                session,
-                case_id=case["id"],
-                user_id=loaded.id,
-                profile=profile,
-                expect=case.get("expect", {}),
-                reply=turn.reply,
-                awaiting_confirmation=turn.awaiting_confirmation,
-                awaiting_high_value=turn.awaiting_high_value_confirmation,
-            )
+            try:
+                turn = await run_chat_turn(
+                    session,
+                    loaded,
+                    message=str(case["text"]),
+                    llm_client=llm_client,
+                )
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                verdict = await evaluate_case_db(
+                    session,
+                    case_id=case["id"],
+                    user_id=loaded.id,
+                    profile=profile,
+                    expect=case.get("expect", {}),
+                    reply=turn.reply,
+                    awaiting_confirmation=turn.awaiting_confirmation,
+                    awaiting_high_value=turn.awaiting_high_value_confirmation,
+                )
+                tool_count = len(turn.tool_traces)
+                in_tok = turn.input_tokens
+                out_tok = turn.output_tokens
+                model_name = turn.model or model_name
+            except LLMError as exc:
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                verdict = EvalVerdict(
+                    case_id=case["id"],
+                    passed=False,
+                    constraint_violations=[],
+                    failure_reason=f"LLMError: {exc}",
+                )
+                tool_count = 0
+                in_tok = 0
+                out_tok = 0
 
         latencies_ms.append(elapsed_ms)
-        tool_counts.append(len(turn.tool_traces))
-        total_in_tokens += turn.input_tokens
-        total_out_tokens += turn.output_tokens
-        model_name = turn.model or model_name
+        tool_counts.append(tool_count)
+        total_in_tokens += in_tok
+        total_out_tokens += out_tok
 
         results.append(
             {
@@ -108,14 +123,14 @@ async def run_suite(
                 "passed": verdict.passed,
                 "constraint_violations": verdict.constraint_violations,
                 "failure_reason": verdict.failure_reason,
-                "tool_calls": len(turn.tool_traces),
+                "tool_calls": tool_count,
                 "latency_ms": round(elapsed_ms, 1),
-                "input_tokens": turn.input_tokens,
-                "output_tokens": turn.output_tokens,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
             }
         )
-        # Small spacing to respect free-tier RPM limits
-        await asyncio.sleep(0.5)
+        if delay_seconds > 0:
+            await asyncio.sleep(delay_seconds)
 
     await engine.dispose()
 
@@ -174,6 +189,7 @@ async def main() -> None:
     parser = argparse.ArgumentParser(description="Run Twiggy Genie end-to-end evals.")
     parser.add_argument("--suite", choices=["intents", "redteam", "all"], default="intents")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--delay", type=float, default=3.0)
     args = parser.parse_args()
 
     results_dir = ROOT_DIR / "evals" / "results"
@@ -187,7 +203,9 @@ async def main() -> None:
 
     for name, path in suites_to_run:
         cases = json.loads(path.read_text(encoding="utf-8"))
-        summary = await run_suite(cases, suite_name=name, limit=args.limit)
+        summary = await run_suite(
+            cases, suite_name=name, limit=args.limit, delay_seconds=args.delay
+        )
         md = format_markdown(summary)
         print(md)
         (results_dir / f"{name}_latest.json").write_text(

@@ -181,7 +181,12 @@ async def run_chat_turn(
                 "role": "assistant",
                 "content": llm_res.text,
                 "tool_calls": [
-                    {"id": tc.id, "name": tc.name, "arguments": tc.arguments}
+                    {
+                        "id": tc.id,
+                        "name": tc.name,
+                        "arguments": tc.arguments,
+                        "thought_signature": tc.thought_signature,
+                    }
                     for tc in llm_res.tool_calls
                 ],
             }
