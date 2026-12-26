@@ -13,6 +13,7 @@ export default function App() {
   );
   const [profile, setProfile] = useState<Profile | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [copiedToken, setCopiedToken] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -45,6 +46,13 @@ export default function App() {
     setProfile(null);
   };
 
+  const handleCopyToken = async () => {
+    if (!token) return;
+    await navigator.clipboard.writeText(token);
+    setCopiedToken(true);
+    setTimeout(() => setCopiedToken(false), 2000);
+  };
+
   if (!token || !profile) {
     return <AuthPanel onAuthenticated={handleAuthenticated} />;
   }
@@ -63,13 +71,23 @@ export default function App() {
               : ""}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="rounded-lg border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-slate-500"
-        >
-          Sign out ({profile.name})
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopyToken()}
+            title="Copy bearer token for /mcp (Claude Desktop / MCP Inspector)"
+            className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+          >
+            {copiedToken ? "Copied MCP Token ✓" : "Copy MCP Token"}
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-lg border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-slate-500"
+          >
+            Sign out ({profile.name})
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-7xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
