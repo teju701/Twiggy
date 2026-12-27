@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { streamChatTurn } from "../../lib/api";
 import type { ChatMessage, SessionConstraints, ToolTrace } from "../../lib/types";
 
@@ -25,13 +25,19 @@ interface SpeechRecognitionEventLike {
   results: ArrayLike<SpeechRecognitionResultLike>;
 }
 
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
+  continuous: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   start: () => void;
+  stop: () => void;
 }
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
@@ -54,23 +60,64 @@ export function ChatPanel({ token, onCartOrOrderChanged }: ChatPanelProps) {
   const [streaming, setStreaming] = useState(false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const speechCtor = getSpeechRecognitionCtor();
 
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
   const handleVoiceInput = () => {
-    if (!speechCtor || listening || streaming) return;
+    if (!speechCtor || streaming) return;
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    setError(null);
     const rec = new speechCtor();
     rec.lang = "en-IN";
-    rec.interimResults = false;
+    rec.interimResults = true;
+    rec.continuous = false;
+    recognitionRef.current = rec;
     setListening(true);
+
     rec.onresult = (ev) => {
-      const transcript = ev.results[0]?.[0]?.transcript ?? "";
-      if (transcript.trim()) {
-        setInput(transcript.trim());
+      const parts: string[] = [];
+      for (let i = 0; i < ev.results.length; i += 1) {
+        const text = ev.results[i]?.[0]?.transcript ?? "";
+        if (text) parts.push(text);
+      }
+      const combined = parts.join(" ").trim();
+      if (combined) {
+        setInput(combined);
       }
     };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    rec.start();
+    rec.onerror = (ev) => {
+      setListening(false);
+      const code = ev.error;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        setError("Microphone permission was denied. Allow mic access in your browser.");
+      } else if (code === "no-speech") {
+        setError("No speech detected. Click the mic and speak clearly.");
+      } else if (code !== "aborted") {
+        setError(`Voice input error: ${code}`);
+      }
+    };
+    rec.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      setListening(false);
+      setError(err instanceof Error ? err.message : "Could not start voice input");
+    }
   };
 
   const sendMessage = async (text: string) => {
