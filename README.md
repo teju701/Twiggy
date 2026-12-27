@@ -61,9 +61,11 @@ docker run -p 8000:8000 --env-file .env twiggy-genie
 
 ---
 
-## Getting a Test / MCP Bearer Token
+## Getting a Test / MCP Bearer Token & Test Logins
 
-Automated tests and external MCP clients can create a fresh isolated user and receive a bearer token via `POST /api/eval/token`:
+- **Live App:** https://twiggy-genie-5bvv.onrender.com
+- **Browser Test Login (no password needed):** Open the live app in an incognito window and click **Quick Demo Session** (or sign up with any email/password), then click **Copy MCP Token** in the top header to copy your `twg_...` token.
+- **Programmatic / Automated Test Token (`POST /api/eval/token`):** Creates a fresh isolated user with that profile and returns `{"token": "..."}`:
 
 ```bash
 curl -X POST http://localhost:8000/api/eval/token \
