@@ -53,8 +53,16 @@ export default function App() {
     setTimeout(() => setCopiedToken(false), 2000);
   };
 
-  if (!token || !profile) {
+  if (!token) {
     return <AuthPanel onAuthenticated={handleAuthenticated} />;
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-sm text-slate-300">
+        Restoring your session...
+      </div>
+    );
   }
 
   return (
